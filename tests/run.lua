@@ -98,6 +98,8 @@ local function helper_argv(executable, script)
   return {
     executable,
     '--autostart=false',
+    '--timeout',
+    '2s',
     'do',
     '-b',
     vim.env.REX_BLOCK,
