@@ -7,7 +7,7 @@ return function(test, equal)
     }
   end
 
-  local function fixture(options)
+  local function fixture(options, load)
     local f = {
       ctx = { session_id = 'session:test', block_id = 'block:test' },
       process = { foreground = { name = 'nvim', pid = 100 } },
@@ -64,7 +64,11 @@ return function(test, equal)
         end,
       },
     }
-    dofile('rex/navigator.lua').setup(options)
+    if load then
+      load(options)
+    else
+      dofile('rex/navigator.lua').setup(options)
+    end
     f.run = function(direction, ctx)
       return f.actions['rex_navigate_' .. (direction or 'right')](ctx or f.ctx)
     end
@@ -306,5 +310,22 @@ return function(test, equal)
     equal(coroutine.status(pending), 'dead')
     equal(#f.queued, 3)
     equal(f.exec_calls, 1)
+  end)
+  test('companion loads through the Amber entry point with plugin opts', function()
+    local f = fixture({ wrap = false }, function(options)
+      local entry = dofile('rex/lua/rex_navigator.lua')
+      entry.setup(options, { name = 'baggiponte/rex-navigator.nvim', dir = vim.fn.getcwd() })
+    end)
+    equal(f.bindings['ctrl+l'], 'rex_navigate_right')
+    f.process = { foreground = { name = 'sh' } }
+    f.run('left')
+    equal(f.focused[#f.focused], { direction = 'left', wrap = false })
+  end)
+
+  test('Amber entry point refuses to load without a plugin context', function()
+    local entry = dofile('rex/lua/rex_navigator.lua')
+    local ok, err = pcall(entry.setup, {}, nil)
+    equal(ok, false)
+    equal(err, 'rex-navigator: load rex_navigator through Amber, or dofile rex/navigator.lua')
   end)
 end
