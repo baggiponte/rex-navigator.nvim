@@ -10,25 +10,28 @@ nvim --headless -u NONE -l tests/run.lua
 
 CI runs them on the oldest supported Neovim (0.10) and the current one.
 
-## Changelog
+## Pull request titles
 
-Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for every
-user-visible change, in the section that fits (Added, Changed, Fixed, Removed),
-with a link to the pull request.
+Pull requests are squash-merged, and their titles become the release notes.
+Use [Conventional Commits](https://www.conventionalcommits.org/):
+
+| Title | Release notes section | Next version |
+| --- | --- | --- |
+| `feat!:` or `fix!:` | Breaking changes | minor while below 1.0 |
+| `feat:` | Features | minor |
+| `perf:` | Performance | patch |
+| `fix:` | Bug fixes | patch |
+| `docs:` | Documentation | patch |
+| `chore:`, `ci:`, `test:`, `refactor:`, `build:`, `style:` | left out | none |
 
 ## Releasing
 
-1. Rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`,
-   add a fresh empty `## [Unreleased]` above it, and update the links at the
-   bottom.
-2. Set `version` in `lua/rex-navigator/init.lua` to `X.Y.Z`.
-3. Merge that, then tag the merge commit and push the tag:
+[Release Drafter](https://github.com/release-drafter/release-drafter) keeps a
+draft release up to date after every merge to `main`, with the next version
+already filled in.
 
-   ```sh
-   git tag vX.Y.Z && git push origin vX.Y.Z
-   ```
-
-The release workflow checks that the tag matches the version and has a
-changelog section, runs the tests, and publishes a GitHub release whose notes
-are that section. `scripts/check-version.sh vX.Y.Z` runs the same check
-locally.
+1. Open the draft on the
+   [Releases page](https://github.com/baggiponte/rex-navigator.nvim/releases).
+2. Fill in the Highlights section, for example speed-ups with numbers or
+   which Rex versions it was tested with, or delete it.
+3. Publish. GitHub creates the `vX.Y.Z` tag on `main`.

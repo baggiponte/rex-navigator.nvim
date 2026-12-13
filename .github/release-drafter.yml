@@ -1,0 +1,53 @@
+# Release notes come from conventional-commit pull request titles. Pull
+# requests are squash-merged, so the title is the commit. See CONTRIBUTING.md.
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+categories:
+  - title: 'Breaking changes'
+    # Below 1.0, a breaking change bumps the minor version.
+    semver-increment: minor
+    exclusive: true
+    when:
+      conventional:
+        breaking: true
+  - title: 'Features'
+    semver-increment: minor
+    exclusive: true
+    when:
+      conventional:
+        type: 'feat'
+  - title: 'Performance'
+    exclusive: true
+    when:
+      conventional:
+        type: 'perf'
+  - title: 'Bug fixes'
+    exclusive: true
+    when:
+      conventional:
+        type: 'fix'
+  - title: 'Documentation'
+    exclusive: true
+    when:
+      conventional:
+        type: 'docs'
+  - type: 'pre-exclude'
+    when:
+      conventional:
+        types: ['chore', 'ci', 'test', 'refactor', 'build', 'style']
+  - type: 'version-resolver'
+    semver-increment: patch
+category-template: '### $TITLE'
+change-template: '- $TITLE (#$NUMBER) $AUTHORS'
+change-title-escapes: '\<*_&'
+template: |
+  ## Highlights
+
+  <!-- Before publishing: add speed-ups with numbers and the Rex versions this
+  was tested with, or delete this section. -->
+
+  ## Changes
+
+  $CHANGES
+
+  **Full changelog:** https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG

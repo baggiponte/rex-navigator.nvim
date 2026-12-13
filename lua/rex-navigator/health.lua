@@ -5,7 +5,6 @@ function M.check()
   local plugin = require('rex-navigator')
 
   health.start('rex-navigator')
-  health.info('rex-navigator ' .. plugin.version)
   if vim.fn.has('nvim-0.10') == 1 then
     health.ok('Neovim 0.10+')
   else
