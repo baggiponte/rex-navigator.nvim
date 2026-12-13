@@ -11,6 +11,9 @@ local saved = {
   bin = vim.env.REX_BIN_DIR,
 }
 local calls, notices, failures = {}, {}, 0
+-- requests: lines written to the persistent helper's stdin.
+-- respond(line) decides the helper's reply; nil means no reply.
+local requests, respond = {}, nil
 
 local function equal(actual, expected)
   assert(vim.deep_equal(actual, expected), vim.inspect(actual) .. ' ~= ' .. vim.inspect(expected))
@@ -18,12 +21,31 @@ end
 
 local function test(name, run)
   vim.cmd.only()
-  vim.env.REX_SESSION = 'session:test'
+  vim.env.REX_SESSION = nil
   vim.env.REX_BLOCK = 'block:test'
   vim.env.REX_BIN_DIR = '/Applications/Rex Server'
-  calls, notices = {}, {}
-  vim.system = function(argv, opts)
-    calls[#calls + 1] = { argv = argv, opts = opts }
+  calls, notices, requests = {}, {}, {}
+  respond = function()
+    return 'ok'
+  end
+  vim.system = function(argv, opts, on_exit)
+    calls[#calls + 1] = { argv = argv, opts = opts, on_exit = on_exit }
+    if opts and opts.stdin then
+      local process = { killed = false }
+      function process.write(_, data)
+        requests[#requests + 1] = data
+        local reply = respond(data)
+        if reply then
+          opts.stdout(nil, reply .. '\n')
+        end
+      end
+      function process.kill(self)
+        self.killed = true
+        on_exit({ code = 143 })
+      end
+      calls[#calls].process = process
+      return process
+    end
     return {
       wait = function(_, timeout)
         equal(timeout, 3000)
@@ -72,6 +94,21 @@ test('Neovim windows take precedence in all four directions', function(plugin)
   equal(#calls, 0)
 end)
 
+local function helper_argv(executable, script)
+  return {
+    executable,
+    '--autostart=false',
+    '--timeout',
+    '2s',
+    'do',
+    '-b',
+    vim.env.REX_BLOCK,
+    '-e',
+    script,
+    'serve=true',
+  }
+end
+
 local function handoff_argv(executable, direction, wrap, script)
   return {
     executable,
@@ -79,8 +116,6 @@ local function handoff_argv(executable, direction, wrap, script)
     '--timeout',
     '2s',
     'do',
-    '-s',
-    vim.env.REX_SESSION,
     '-b',
     vim.env.REX_BLOCK,
     '-e',
@@ -90,34 +125,55 @@ local function handoff_argv(executable, direction, wrap, script)
   }
 end
 
-test('all four edges call the scoped Rex script without shell quoting', function(plugin)
+local function handoff_script(argv)
+  for i, arg in ipairs(argv) do
+    if arg == '-e' then
+      local script = argv[i + 1]
+      assert(type(script) == 'string' and script ~= '', 'expected Lua script after -e')
+      return script
+    end
+  end
+  error('missing -e in Rex argv')
+end
+
+test('all four edges use only the source block without shell quoting', function(plugin)
   plugin.setup()
   -- Even values that look like Lua remain separate argv entries.
-  vim.env.REX_SESSION = [[session:'; error('injected')]]
   vim.env.REX_BLOCK = [[block:'; error('injected')]]
-  local script
+  local sent = {}
   for key, direction in pairs({ h = 'left', j = 'down', k = 'up', l = 'right' }) do
     equal(plugin.navigate(key), true)
-    script = script or calls[1].argv[11]
-    assert(type(script) == 'string' and script ~= '')
-    equal(calls[#calls].argv, handoff_argv('/Applications/Rex Server/rex', direction, true, script))
-    equal(calls[#calls].opts, { text = true })
+    sent[#sent + 1] = direction .. ' true\n'
   end
+  equal(#calls, 1)
+  local script = handoff_script(calls[1].argv)
+  assert(type(script) == 'string' and script ~= '')
+  equal(calls[1].argv, helper_argv('/Applications/Rex Server/rex', script))
+  equal(requests, sent)
   assert(not script:find(vim.env.REX_BLOCK, 1, true))
+end)
+
+test('handoff ignores a legacy session ID', function(plugin)
+  vim.env.REX_SESSION = 'session:stale'
+  equal(plugin.navigate('l'), true)
+  local argv = calls[1].argv
+  local script = handoff_script(argv)
+  equal(argv, helper_argv('/Applications/Rex Server/rex', script))
+  assert(not vim.list_contains(argv, vim.env.REX_SESSION))
   assert(not script:find(vim.env.REX_SESSION, 1, true))
 end)
 
-test('commands and Plug mappings are available', function(plugin)
+test('commands and Plug mappings are available with only REX_BLOCK', function(plugin)
   plugin.setup()
   equal(vim.fn.maparg('<C-h>', 'n'), '<Plug>(RexNavigateLeft)')
   vim.cmd.RexNavigateRight()
-  equal(calls[1].argv[12], 'direction=right')
+  equal(requests[1], 'right true\n')
   assert(vim.fn.maparg('<Plug>(RexNavigateUp)', 'n') ~= '')
 end)
 
 test('commands work before setup() and setup() validates options', function(plugin)
   vim.cmd.RexNavigateLeft()
-  equal(calls[1].argv[12], 'direction=left')
+  equal(requests[1], 'left true\n')
   local ok, err = pcall(plugin.setup, { wrap = 'no' })
   assert(not ok and err:find('"wrap" must be a boolean', 1, true), err)
   ok, err = pcall(plugin.setup, 'x')
@@ -131,7 +187,73 @@ test('custom executable, no wrapping, and opt-out mappings', function(plugin)
   equal(vim.fn.maparg('<C-h>', 'n'), '')
   equal(vim.fn.maparg('<C-h>', 't'), '')
   plugin.navigate('k')
-  equal(calls[1].argv, handoff_argv('/custom/rex', 'up', false, calls[1].argv[11]))
+  equal(calls[1].argv, helper_argv('/custom/rex', handoff_script(calls[1].argv)))
+  equal(requests[1], 'up false\n')
+end)
+
+test('persistent helper is reused, restarted after exit, and closed on exit', function(plugin)
+  plugin.setup()
+  equal(plugin.navigate('l'), true)
+  equal(plugin.navigate('h'), true)
+  equal(#calls, 1)
+  calls[1].on_exit({ code = 0 })
+  equal(plugin.navigate('j'), true)
+  equal(#calls, 2)
+  equal(requests, { 'right true\n', 'left true\n', 'down true\n' })
+  vim.api.nvim_exec_autocmds('VimLeavePre', {})
+  equal(calls[2].process.killed, true)
+end)
+
+test('helper errors warn without falling back to a second handoff', function(plugin)
+  plugin.setup()
+  respond = function()
+    return 'err focus disconnected'
+  end
+  equal(plugin.navigate('l'), false)
+  equal(#calls, 1)
+  equal(notices, { 'rex-navigator: focus disconnected' })
+end)
+
+test('helper that dies before answering falls back to a one-shot handoff', function(plugin)
+  plugin.setup()
+  respond = function()
+    calls[1].on_exit({ code = 1 })
+  end
+  equal(plugin.navigate('l'), true)
+  equal(#calls, 2)
+  equal(calls[2].argv, handoff_argv('/Applications/Rex Server/rex', 'right', true, handoff_script(calls[1].argv)))
+  equal(calls[2].opts, { text = true })
+end)
+
+test('helper timeouts warn, stop the helper, and do not retry', function(plugin)
+  plugin.setup()
+  respond = function() end
+  local wait = vim.wait
+  vim.wait = function(timeout, condition)
+    equal(timeout, 2000)
+    return condition()
+  end
+  local ok, err = pcall(plugin.navigate, 'l')
+  vim.wait = wait
+  assert(ok, err)
+  equal(err, false)
+  equal(#calls, 1)
+  equal(calls[1].process.killed, true)
+  assert(notices[1]:find('did not answer', 1, true))
+end)
+
+test('helper that cannot start falls back to a one-shot handoff', function(plugin)
+  plugin.setup()
+  local system = vim.system
+  vim.system = function(argv, opts, on_exit)
+    if opts and opts.stdin then
+      error('spawn failed')
+    end
+    return system(argv, opts, on_exit)
+  end
+  equal(plugin.navigate('l'), true)
+  equal(#calls, 1)
+  assert(vim.list_contains(calls[1].argv, 'direction=right'))
 end)
 
 test('terminal mappings can be disabled independently', function(plugin)
@@ -148,6 +270,41 @@ test('fzf retains terminal selection keys', function(plugin)
   vim.bo.filetype = ''
 end)
 
+test('terminal_passthrough accepts custom filetypes', function(plugin)
+  plugin.setup({ terminal_passthrough = { 'lazygit' } })
+  local mapping = vim.fn.maparg('<C-k>', 't', false, true)
+  vim.bo.filetype = 'lazygit'
+  equal(mapping.callback(), '<C-k>')
+  vim.bo.filetype = 'fzf'
+  equal(mapping.callback(), '<C-\\><C-n><Cmd>RexNavigateUp<CR>')
+  vim.bo.filetype = ''
+end)
+
+test('terminal_passthrough accepts a predicate', function(plugin)
+  local seen
+  plugin.setup({
+    terminal_passthrough = function(buf)
+      seen = buf
+      return vim.b[buf].keep_keys == true
+    end,
+  })
+  local mapping = vim.fn.maparg('<C-l>', 't', false, true)
+  equal(mapping.callback(), '<C-\\><C-n><Cmd>RexNavigateRight<CR>')
+  equal(seen, vim.api.nvim_get_current_buf())
+  vim.b.keep_keys = true
+  equal(mapping.callback(), '<C-l>')
+  vim.b.keep_keys = nil
+end)
+
+test('terminal_passthrough is validated', function(plugin)
+  local ok, err = pcall(plugin.setup, { terminal_passthrough = 'fzf' })
+  assert(not ok and err:find('"terminal_passthrough" must be a table or function, got string', 1, true), err)
+  ok, err = pcall(plugin.setup, { terminal_passthrough = { 'fzf', 1 } })
+  assert(not ok and err:find('must list filetype strings, got number at index 2', 1, true), err)
+  ok, err = pcall(plugin.setup, { terminal_passthrough = { ft = 'fzf' } })
+  assert(not ok and err:find('must be a list of filetypes', 1, true), err)
+end)
+
 test('ordinary terminal mappings leave terminal mode and run navigation', function(plugin)
   plugin.setup()
   vim.bo.filetype = ''
@@ -157,26 +314,25 @@ test('ordinary terminal mappings leave terminal mode and run navigation', functi
   end
 end)
 
-test('missing REX_BLOCK refuses unscoped handoff with a warning', function(plugin)
-  plugin.setup()
-  for _, block in ipairs({ false, '' }) do
-    vim.env.REX_BLOCK = block or nil
-    equal(plugin.navigate('l'), false)
-  end
-  equal(#calls, 0)
-  equal(#notices, 2)
-  assert(notices[1]:find('REX_BLOCK', 1, true))
-end)
-
-test('outside Rex, existing mappings are untouched', function(plugin)
-  for _, session in ipairs({ false, '' }) do
+test('without a source block, mappings are untouched and only Neovim windows are navigated', function(plugin)
+  local existing = '<Cmd>echo "existing"<CR>'
+  vim.keymap.set({ 'n', 't' }, '<C-h>', existing)
+  for _, session in ipairs({ false, 'session:legacy' }) do
     vim.env.REX_SESSION = session or nil
-    vim.keymap.set('n', '<C-h>', '<Cmd>echo "existing"<CR>')
-    plugin.setup()
-    equal(vim.fn.maparg('<C-h>', 'n'), '<Cmd>echo "existing"<CR>')
-    equal(plugin.navigate('h'), false)
+    for _, block in ipairs({ false, '' }) do
+      vim.env.REX_BLOCK = block or nil
+      plugin.setup()
+      equal(vim.fn.maparg('<C-h>', 'n'), existing)
+      equal(vim.fn.maparg('<C-h>', 't'), existing)
+      equal(plugin.navigate('h'), false)
+    end
   end
+  local right = vim.api.nvim_get_current_win()
+  vim.cmd.vsplit()
+  vim.cmd.RexNavigateRight()
+  equal(vim.api.nvim_get_current_win(), right)
   equal(#calls, 0)
+  equal(#notices, 0)
 end)
 
 test('PATH fallback works without REX_BIN_DIR', function(plugin)
@@ -241,20 +397,24 @@ test('checkhealth reports setup, Rex context, CLI, and mappings', function(plugi
     health.check()
     assert(vim.tbl_contains(reports, 'error Rex CLI not found: /missing/rex'), vim.inspect(reports))
 
-    reports = {}
-    vim.env.REX_SESSION = nil
-    health.check()
-    assert(
-      vim.tbl_contains(reports, 'warn Not running inside Rex (REX_SESSION is unset)'),
-      vim.inspect(reports)
-    )
+    vim.env.REX_SESSION = 'session:legacy'
+    for _, block in ipairs({ false, '' }) do
+      reports = {}
+      vim.env.REX_BLOCK = block or nil
+      health.check()
+      assert(
+        vim.tbl_contains(reports, 'warn No Rex source pane (REX_BLOCK is unset or empty)'),
+        vim.inspect(reports)
+      )
+      assert(not vim.tbl_contains(reports, 'error Rex CLI not found: /missing/rex'), vim.inspect(reports))
+    end
   end)
   vim.health = saved_health
   assert(ok, err)
 end)
 
 dofile('tests/handoff.lua')(test, equal, function()
-  return calls[1].argv[11]
+  return handoff_script(calls[1].argv)
 end)
 dofile('tests/companion.lua')(test, equal)
 

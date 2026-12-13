@@ -11,13 +11,22 @@ SETUP                                                   *rex-navigator-setup*
       mappings = true,
       terminal = true,
       wrap = true,
+      terminal_passthrough = { 'fzf' },
       -- rex_cmd = '/absolute/path/to/rex',
     })
 <
 Call setup once at startup to install the Ctrl-h/j/k/l mappings. They are
-installed only inside Rex (nonempty REX_SESSION). Terminal mappings preserve
-fzf selection keys. Unknown options or wrong types raise an error. Commands
-and <Plug> mappings are defined when the plugin loads, without setup().
+installed only inside Rex (nonempty REX_BLOCK). Unknown options or wrong
+types raise an error. Commands and <Plug> mappings are defined when the plugin
+loads, without setup().
+
+                                          *rex-navigator-terminal_passthrough*
+terminal_passthrough ~
+    Terminal buffers whose program needs Ctrl-h/j/k/l itself (pickers,
+    lazygit in a float). Either a list of filetypes, default `{ 'fzf' }`, or
+    a function that receives the terminal buffer number and returns true to
+    pass the key through. Setting it replaces the default list, so include
+    'fzf' if you still want it.
 
 COMMANDS                                                *rex-navigator-commands*
 :RexNavigateLeft                                         *:RexNavigateLeft*
@@ -34,10 +43,11 @@ COMMANDS                                                *rex-navigator-commands*
 
 HEALTH                                                  *rex-navigator-health*
 :checkhealth rex-navigator
-    Checks Neovim 0.10+, that setup() ran, REX_SESSION and REX_BLOCK, the Rex
-    CLI, and the owners of the normal-mode Ctrl-h/j/k/l mappings. Run it from
-    Neovim inside a Rex pane. The Rex companion is checked by
-    `rex config check`, not from Neovim.
+    Checks Neovim 0.10+, that setup() ran, REX_BLOCK, the Rex CLI, and the
+    owners of the normal-mode Ctrl-h/j/k/l mappings. If REX_BLOCK is missing,
+    start Neovim in a Rex pane and run the check again. REX_SESSION is not
+    needed. The Rex companion is checked by `rex config check`, not from
+    Neovim.
 
 LUA                                                     *rex-navigator-lua*
 require('rex-navigator').navigate(direction)
@@ -48,6 +58,9 @@ require('rex-navigator').navigate(direction)
     no Neovim window exists in that direction outside Rex.
     CLI failures show a warning. Calls at editor edges have a bounded timeout
     and do not start a Rex server. The source pane must have REX_BLOCK set.
+    The first edge hop starts one `rex do` helper that serves later hops over
+    stdin and exits with Neovim; a one-off `rex do` is used if it is
+    unavailable.
 
 LIMITATIONS                                             *rex-navigator-limits*
 Directional navigation only. Nested multiplexers are unsupported.
@@ -57,8 +70,8 @@ leaves terminal-input mode. SSH-hosted Neovim is unsupported: Rex sees ssh,
 not the remote editor. Installing the plugin or CLI remotely is insufficient.
 
 Detection is process-based: Neovim without this plugin can receive navigation
-keys but cannot hand focus back to Rex. Wrapper detection invokes ps, including
-from plain shells. It adds latency; ordinary typed input is not buffered while
-it runs. Concurrent/stale navigation is dropped, not replayed in another pane.
+keys but cannot hand focus back to Rex. Wrapper detection invokes ps only when
+the foreground program has the terminal in raw mode, not from shells at a
+prompt. It adds latency; ordinary typed input is not buffered while it runs. Concurrent/stale navigation is dropped, not replayed in another pane.
 
 vim:tw=78:ts=8:noet:ft=help:norl:
