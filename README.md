@@ -159,6 +159,38 @@ rex config reload
 Restart Neovim if it was already running before the plugin was installed.
 App-level Rex shortcut overrides take precedence over `init.lua`.
 
+#### With Amber
+
+If you manage Rex plugins with [Amber](https://github.com/rawnly/amber), declare
+the companion as an Amber plugin instead of the `dofile` block above. Set
+`main`, because the default derived from the repository name does not match:
+
+```lua
+local amber = dofile(os.getenv('HOME') .. '/.local/share/rex/amber/amber.lua')
+
+amber.setup({
+  plugins = {
+    { 'baggiponte/rex-navigator.nvim', main = 'rex_navigator', opts = { wrap = true } },
+  },
+})
+```
+
+Then install it and reload Rex:
+
+```sh
+amber install
+```
+
+- Amber clones its own copy of this repository for Rex. You still install the
+  Neovim plugin with your Neovim plugin manager, as in step 1.
+- The two copies update separately. Update both together (`amber update
+  baggiponte/rex-navigator.nvim` and your Neovim plugin manager's update), or
+  pin the same tag with `version` in both, so the Neovim and Rex halves match.
+- `opts` takes the same options as the `dofile` call's `setup()`, such as
+  `wrap = false`.
+- Call `amber.setup` **after** any existing Ctrl-h/j/k/l bindings in your Rex
+  config, like the `dofile` block.
+
 ### 3. Check the setup
 
 From Neovim inside a Rex pane:
