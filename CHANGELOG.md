@@ -23,6 +23,10 @@ First tagged release. Tested with Neovim 0.10 and 0.13, and Rex 1.0.1 (API revis
   terminal buffers that keep their own Ctrl-h/j/k/l, such as pickers or
   lazygit in a float. The default stays `{ 'fzf' }`.
   ([#10](https://github.com/baggiponte/rex-navigator.nvim/pull/10))
+- Load the Rex companion with [Amber](https://github.com/rawnly/amber), the
+  plugin manager for Rex:
+  `{ 'baggiponte/rex-navigator.nvim', main = 'rex_navigator' }`.
+  ([#17](https://github.com/baggiponte/rex-navigator.nvim/pull/17))
 - Install instructions for Neovim's built-in `vim.pack`.
   ([#2](https://github.com/baggiponte/rex-navigator.nvim/pull/2))
 
