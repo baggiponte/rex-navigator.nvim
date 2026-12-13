@@ -8,7 +8,7 @@ between Rex panes.
 Inspired by [vim-tmux-navigator](https://github.com/christoomey/vim-tmux-navigator),
 with a Neovim plugin and a companion Lua module for Rex.
 
-> **Early-stage:** tested locally with Rex Beta build 1203. Rex APIs may change.
+> **Early-stage:** tested with Rex 1.0.1 (API revision 31). Rex APIs may change. See [CHANGELOG.md](CHANGELOG.md) for releases.
 
 ## How it works
 
