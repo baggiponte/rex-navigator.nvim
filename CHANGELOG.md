@@ -11,6 +11,28 @@ section becomes its GitHub release notes.
 
 First tagged release. Tested with Neovim 0.10 and 0.13, and Rex 1.0.1 (API revision 31).
 
+### Highlights
+
+Navigation is now effectively instant. Measured on macOS with Rex server
+1.0.1, as server-side time per key press, median over 50 runs:
+
+| Ctrl-h/j/k/l | before | 0.1.0 |
+| --- | --- | --- |
+| from a shell pane to the next pane | 74 ms | **1 ms** |
+| from Neovim's edge to a Rex pane | 38 ms | **1.7 ms** (the first jump in each Neovim takes about 34 ms) |
+
+### Rex API
+
+- Works with Rex 1.0 (server 1.0.1, API revision 31). Every call the plugin
+  makes was checked against that revision: `session.view`,
+  `session.focus_direction`, the terminal block's `process` and `input_mode`,
+  `block.event` and `rex do -b`.
+- Follows the move from `REX_SESSION` to `REX_BLOCK`. Recent servers only set
+  `REX_BLOCK`, and the plugin now resolves the session from the pane's block.
+- The companion sends keys to a specific block with `block.event` on the
+  server, instead of queueing `pane.send_key` on the client. It also uses the
+  terminal's `input_mode` to tell a shell prompt from a full-screen program.
+
 ### Added
 
 - Ctrl-h/j/k/l move through Neovim windows first, then hand off to the
