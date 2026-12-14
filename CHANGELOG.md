@@ -3,7 +3,7 @@
 Release notes after 0.1.0 live on the
 [GitHub Releases page](https://github.com/baggiponte/rex-navigator.nvim/releases).
 Release Drafter writes them from the merged pull requests; see
-[CONTRIBUTING.md](CONTRIBUTING.md#releasing). Versions follow
+[CONTRIBUTING.md](CONTRIBUTING.md#pull-requests). Versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-12-13

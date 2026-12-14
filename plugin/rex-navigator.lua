@@ -1,4 +1,3 @@
--- Commands and <Plug> mappings work without setup(); setup() adds the Ctrl keys.
 if vim.g.loaded_rex_navigator then
   return
 end

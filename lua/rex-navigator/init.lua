@@ -25,7 +25,6 @@ local option_types = {
 local config = vim.deepcopy(defaults)
 local configured = false
 
----Return the source pane ID, or nil outside a Rex pane.
 ---@return string?
 function M.source_block_id()
   local block = vim.env.REX_BLOCK
@@ -41,7 +40,8 @@ local function validate_passthrough(value)
   end
   for index, filetype in ipairs(value) do
     if type(filetype) ~= 'string' then
-      local message = 'rex-navigator: option "terminal_passthrough" must list filetype strings, got %s at index %d'
+      local message =
+        'rex-navigator: option "terminal_passthrough" must list filetype strings, got %s at index %d'
       error(message:format(type(filetype), index), 3)
     end
   end
@@ -58,10 +58,8 @@ local function passthrough(buf)
   return vim.tbl_contains(rule, vim.bo[buf].filetype)
 end
 
--- Keep source and navigation data in argv or stdin, never interpolated into Lua.
--- With serve=true the script stays running and reads one "direction wrap"
--- request per line, answering "ok" or "err <message>", so each edge hop skips
--- starting a new rex process. It exits when Neovim closes its stdin.
+-- Keep source and navigation data in argv/stdin, never interpolated into Lua.
+-- serve=true keeps one rex process alive across edge hops instead of spawning per hop.
 local handoff_script = [[
 local function handoff(direction, wrap)
   if not rex.block_id or rex.block_id == '' then
@@ -102,7 +100,6 @@ for line in io.lines() do
 end
 ]]
 
----Resolve the Rex CLI: `rex_cmd`, then `$REX_BIN_DIR/rex`, then `rex` on PATH.
 ---@return string
 function M.executable()
   return config.rex_cmd or (vim.env.REX_BIN_DIR and (vim.env.REX_BIN_DIR .. '/rex')) or 'rex'
@@ -163,8 +160,7 @@ local function start_helper(block)
   return state
 end
 
--- Returns true or false like focus_rex, or nil when the helper is unavailable
--- and the one-shot path should run instead.
+-- Returns boolean if handled/failed, or nil to fall back to one-shot focus_rex.
 local function helper_handoff(direction, block)
   if helper and helper.exited then
     helper = nil
@@ -238,7 +234,6 @@ local function focus_rex(direction, block)
   return true
 end
 
----Move through Neovim windows first, then Rex panes at an edge.
 ---@param direction 'h'|'j'|'k'|'l'
 ---@return boolean handled
 function M.navigate(direction)
@@ -273,7 +268,11 @@ function M.setup(opts)
     expected = type(expected) == 'table' and expected or { expected }
     if not vim.tbl_contains(expected, type(value)) then
       error(
-        ('rex-navigator: option %q must be a %s, got %s'):format(name, table.concat(expected, ' or '), type(value)),
+        ('rex-navigator: option %q must be a %s, got %s'):format(
+          name,
+          table.concat(expected, ' or '),
+          type(value)
+        ),
         2
       )
     end

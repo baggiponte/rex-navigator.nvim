@@ -8,7 +8,7 @@ Requires Neovim 0.10+; tested with Rex 1.0.1 (API rev 31) and Rex CLI 0.1.0-prev
 
 ## Install
 
-Both halves are required (Neovim plugin and Rex companion). No Neovim plugin dependencies.
+Install both the Neovim plugin and the Rex companion. No Neovim plugin dependencies.
 
 ### 1. Neovim plugin
 
@@ -67,7 +67,7 @@ amber.setup({
 })
 ```
 
-See [custom paths and `XDG_DATA_HOME`](docs/appendix.md#custom-paths-and-xdg_data_home) for custom `XDG_DATA_HOME`/`NVIM_APPNAME` paths, and [Amber](docs/appendix.md#amber) for keeping both copies in sync.
+See the appendix for [custom `XDG_DATA_HOME` / `NVIM_APPNAME` paths](docs/appendix.md#custom-paths-and-xdg_data_home) and [keeping Amber in sync](docs/appendix.md#amber).
 
 ### 3. Verify
 
@@ -90,15 +90,7 @@ For custom keys, set `mappings = false` and map `<Plug>(RexNavigateLeft|Down|Up|
 
 ## Appendix
 
-For full details, see [docs/appendix.md](docs/appendix.md) or run `:help rex-navigator`:
-
-- [How it works](docs/appendix.md#how-it-works) and [Requirements](docs/appendix.md#requirements)
-- [Install notes](docs/appendix.md#install-notes) (`vim-tmux-navigator`, [custom paths / `XDG_DATA_HOME`](docs/appendix.md#custom-paths-and-xdg_data_home), [Amber](docs/appendix.md#amber))
-- [Commands, Lua API & companion actions](docs/appendix.md#commands-and-lua-api)
-- [Limitations](docs/appendix.md#limitations)
-- [Troubleshooting](docs/appendix.md#troubleshooting)
-
-For tests and local development, see [CONTRIBUTING.md](CONTRIBUTING.md).
+See [docs/appendix.md](docs/appendix.md) ([how it works](docs/appendix.md#how-it-works), [requirements](docs/appendix.md#requirements), [commands & Lua API](docs/appendix.md#commands-and-lua-api), [limitations](docs/appendix.md#limitations), [troubleshooting](docs/appendix.md#troubleshooting)) or `:help rex-navigator`. For tests and development, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
