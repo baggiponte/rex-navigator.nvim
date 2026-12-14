@@ -10,6 +10,8 @@ Release Drafter writes them from the merged pull requests; see
 
 First tagged release. Tested with Neovim 0.10 and 0.13, and Rex 1.0.1 (API revision 31).
 
+**Install:** see [Install](https://github.com/baggiponte/rex-navigator.nvim#install) in the README.
+
 ### Highlights
 
 Navigation is now effectively instant. Measured on macOS with Rex server

@@ -46,6 +46,8 @@ template: |
   <!-- Before publishing: add speed-ups with numbers and the Rex versions this
   was tested with, or delete this section. -->
 
+  **Install or update:** see [Install](https://github.com/$OWNER/$REPOSITORY#install) in the README. After updating, run `rex config reload` and restart Neovim.
+
   ## Changes
 
   $CHANGES
