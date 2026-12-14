@@ -1,11 +1,10 @@
 # Changelog
 
-All notable changes to rex-navigator.nvim are listed here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each release's
-section becomes its GitHub release notes.
-
-## [Unreleased]
+Release notes after 0.1.0 live on the
+[GitHub Releases page](https://github.com/baggiponte/rex-navigator.nvim/releases).
+Release Drafter writes them from the merged pull requests; see
+[CONTRIBUTING.md](CONTRIBUTING.md#releasing). Versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.1.0] - 2026-12-13
 
@@ -75,5 +74,4 @@ Navigation is now effectively instant. Measured on macOS with Rex server
 - Moving out of panes that aren't running Neovim uses
   `session.focus_direction`. ([#4](https://github.com/baggiponte/rex-navigator.nvim/pull/4))
 
-[Unreleased]: https://github.com/baggiponte/rex-navigator.nvim/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/baggiponte/rex-navigator.nvim/releases/tag/v0.1.0

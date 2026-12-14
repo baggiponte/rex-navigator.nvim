@@ -1,0 +1,17 @@
+name: Release Drafter
+
+# After every merge to main, update the draft of the next release. Publishing
+# it from the Releases page creates the tag. See CONTRIBUTING.md.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  update_release_draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: release-drafter/release-drafter@v7

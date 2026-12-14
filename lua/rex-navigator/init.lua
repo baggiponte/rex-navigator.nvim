@@ -1,5 +1,4 @@
----Plugin version. The release workflow checks that the vX.Y.Z tag matches it.
-local M = { version = '0.1.0' }
+local M = {}
 
 local directions = {
   h = { name = 'Left', direction = 'left' },
