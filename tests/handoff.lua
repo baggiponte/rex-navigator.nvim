@@ -1,4 +1,3 @@
--- Execute the exact inline Lua sent to `rex do`, without a server.
 return function(test, equal, get_script)
   local function fixture(plugin)
     plugin.setup()
@@ -146,7 +145,10 @@ return function(test, equal, get_script)
       { direction = 'up', wrap = false },
       { direction = 'down', wrap = true },
     })
-    equal(written, { 'ok\n', 'ok\n', 'err malformed request\n', 'err malformed request\n', 'err focus exception\n' })
+    equal(
+      written,
+      { 'ok\n', 'ok\n', 'err malformed request\n', 'err malformed request\n', 'err focus exception\n' }
+    )
   end)
 
   test('handoff script also refuses missing source context', function(plugin)

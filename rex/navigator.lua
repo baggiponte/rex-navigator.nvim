@@ -1,6 +1,3 @@
--- Neovim handles its own windows, then calls Rex at an edge. Keys go to the
--- source block with block.event, which bypasses Rex bindings, so this cannot
--- recurse.
 local function handles_navigation(p)
   return p and p.name == 'nvim'
 end
@@ -33,9 +30,8 @@ local function editor_in_foreground_group(foreground)
   return editors[groups[foreground.pid]] == true
 end
 
--- Neovim reads the terminal in raw mode, which clears ISIG. A shell waiting
--- at its prompt, or a cooked-mode program, keeps signals on, so it cannot be
--- a wrapped Neovim and the ps scan is skipped. Unknown modes still scan.
+-- Neovim uses raw mode (ISIG cleared); cooked/shell prompts keep signals on,
+-- so they cannot be a wrapped Neovim and skip the ps scan.
 local function raw_input(ctx)
   local mode, err = rex.block.call('com.superlogical.terminal', 'input_mode', {
     session_id = ctx.session_id,
@@ -79,10 +75,7 @@ local function source_focused(ctx)
   return false
 end
 
--- block.event and session.focus_direction run on the server now, instead of
--- a deferred client queue, so they follow the focus check immediately and the
--- key always lands in the source block. focus_direction has no source block
--- argument and starts from the focused block; the check above guards that.
+-- Runs on the server against ctx.block_id and bypasses Rex bindings (no recursion).
 local function send_key(ctx, key)
   local result, err = rex.call('block.event', {
     session_id = ctx.session_id,
@@ -105,6 +98,7 @@ local function send_key(ctx, key)
   end
 end
 
+-- Acts on the currently focused block (no block_id arg); caller checks source_focused first.
 local function focus(ctx, direction, wrap)
   local result, err = rex.session.focus_direction({
     session_id = ctx.session_id,
@@ -116,6 +110,7 @@ local function focus(ctx, direction, wrap)
   end
 end
 
+-- Per-pane guard: rex.exec yields, so drop overlapping keys for the same pane.
 local in_flight = {}
 
 local function navigate(ctx, key, direction, wrap)
@@ -129,7 +124,6 @@ local function navigate(ctx, key, direction, wrap)
   in_flight[ctx.session_id] = blocks
   blocks[ctx.block_id] = true
 
-  -- rex.exec yields, so only serialize our navigation work for this source.
   local ok, err = pcall(function()
     local editor = editor_running(ctx)
     if not source_focused(ctx) then

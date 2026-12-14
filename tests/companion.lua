@@ -1,4 +1,3 @@
--- Stub the config-side Rex API, including yielding rex.exec calls.
 return function(test, equal)
   local function focused_view(block)
     return {
@@ -310,37 +309,40 @@ return function(test, equal)
     equal(#f.sent, 2)
   end)
 
-  test('companion releases its guard after process, exec, view, block.event, or focus_direction exceptions', function()
-    for _, target in ipairs({ 'process', 'exec', 'view', 'block.event', 'focus_direction' }) do
-      local f = fixture()
-      local owner, method
-      if target == 'process' then
-        owner, method = rex.block, 'call'
-      elseif target == 'exec' then
-        shell(f)
-        owner, method = rex, 'exec'
-      elseif target == 'view' then
-        owner, method = rex.session, 'view'
-      elseif target == 'focus_direction' then
-        f.process = { foreground = { name = 'sh', pid = 100 } }
-        f.result.stdout = '100 90 S /bin/sh\n'
-        owner, method = rex.session, 'focus_direction'
-      else
-        owner, method = rex, 'call'
+  test(
+    'companion releases its guard after process, exec, view, block.event, or focus_direction exceptions',
+    function()
+      for _, target in ipairs({ 'process', 'exec', 'view', 'block.event', 'focus_direction' }) do
+        local f = fixture()
+        local owner, method
+        if target == 'process' then
+          owner, method = rex.block, 'call'
+        elseif target == 'exec' then
+          shell(f)
+          owner, method = rex, 'exec'
+        elseif target == 'view' then
+          owner, method = rex.session, 'view'
+        elseif target == 'focus_direction' then
+          f.process = { foreground = { name = 'sh', pid = 100 } }
+          f.result.stdout = '100 90 S /bin/sh\n'
+          owner, method = rex.session, 'focus_direction'
+        else
+          owner, method = rex, 'call'
+        end
+        local original = owner[method]
+        owner[method] = function()
+          error(target .. ' exception')
+        end
+        local ok, err = pcall(f.run)
+        equal(ok, false)
+        assert(tostring(err):find(target .. ' exception', 1, true))
+        equal(target == 'focus_direction' and #f.focused or #f.sent, 0)
+        owner[method] = original
+        f.run()
+        equal(target == 'focus_direction' and #f.focused or #f.sent, 1)
       end
-      local original = owner[method]
-      owner[method] = function()
-        error(target .. ' exception')
-      end
-      local ok, err = pcall(f.run)
-      equal(ok, false)
-      assert(tostring(err):find(target .. ' exception', 1, true))
-      equal(target == 'focus_direction' and #f.focused or #f.sent, 0)
-      owner[method] = original
-      f.run()
-      equal(target == 'focus_direction' and #f.focused or #f.sent, 1)
     end
-  end)
+  )
 
   test('companion targets the source block and reports server-side errors', function()
     local f = fixture()

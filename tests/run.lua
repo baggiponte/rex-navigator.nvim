@@ -11,8 +11,6 @@ local saved = {
   bin = vim.env.REX_BIN_DIR,
 }
 local calls, notices, failures = {}, {}, 0
--- requests: lines written to the persistent helper's stdin.
--- respond(line) decides the helper's reply; nil means no reply.
 local requests, respond = {}, nil
 
 local function equal(actual, expected)
@@ -138,7 +136,6 @@ end
 
 test('all four edges use only the source block without shell quoting', function(plugin)
   plugin.setup()
-  -- Even values that look like Lua remain separate argv entries.
   vim.env.REX_BLOCK = [[block:'; error('injected')]]
   local sent = {}
   for key, direction in pairs({ h = 'left', j = 'down', k = 'up', l = 'right' }) do
@@ -221,7 +218,10 @@ test('helper that dies before answering falls back to a one-shot handoff', funct
   end
   equal(plugin.navigate('l'), true)
   equal(#calls, 2)
-  equal(calls[2].argv, handoff_argv('/Applications/Rex Server/rex', 'right', true, handoff_script(calls[1].argv)))
+  equal(
+    calls[2].argv,
+    handoff_argv('/Applications/Rex Server/rex', 'right', true, handoff_script(calls[1].argv))
+  )
   equal(calls[2].opts, { text = true })
 end)
 

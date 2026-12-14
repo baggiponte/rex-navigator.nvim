@@ -1,5 +1,3 @@
-# Release notes come from conventional-commit pull request titles. Pull
-# requests are squash-merged, so the title is the commit. See CONTRIBUTING.md.
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 categories:
