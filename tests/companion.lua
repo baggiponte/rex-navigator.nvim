@@ -32,6 +32,7 @@ return function(test, equal)
       result = { ok = true, code = 0, stdout = '', stderr = '', timed_out = false },
       actions = {},
       bindings = {},
+      logs = {},
       sent = {},
       focused = {},
       process_calls = {},
@@ -49,6 +50,9 @@ return function(test, equal)
       end,
       bind = function(key, action)
         f.bindings[key] = action
+      end,
+      log = function(level, message)
+        f.logs[#f.logs + 1] = { level = level, message = message }
       end,
       block = {
         call = function(creator, method, args)
@@ -387,21 +391,41 @@ return function(test, equal)
     equal(f.exec_calls, 1)
   end)
 
-  test('companion loads through the Amber entry point with plugin opts', function()
-    local f = fixture({ wrap = false }, function(options)
-      local entry = dofile('rex/lua/rex_navigator.lua')
-      entry.setup(options, { name = 'baggiponte/rex-navigator.nvim', dir = vim.fn.getcwd() })
-    end)
-    equal(f.bindings['ctrl+l'], 'rex_navigate_right')
-    f.process = { foreground = { name = 'sh' } }
-    f.run('left')
-    equal(f.focused[#f.focused], { session_id = 'session:test', direction = 'left', wrap = false })
+  local amber_entry_points = {
+    'rex/lua/rex-navigator/init.lua',
+    'rex/lua/rex-navigator/nvim.lua',
+    'rex/lua/rex_navigator.lua',
+  }
+
+  test('companion loads through all Amber entry points with plugin opts', function()
+    for _, path in ipairs(amber_entry_points) do
+      local f = fixture({ wrap = false }, function(options)
+        local entry = dofile(path)
+        entry.setup(options, { name = 'baggiponte/rex-navigator.nvim', dir = vim.fn.getcwd() })
+      end)
+      if path == 'rex/lua/rex_navigator.lua' then
+        equal(#f.logs, 1)
+        equal(f.logs[1].level, 'warn')
+        assert(f.logs[1].message:find('deprecated', 1, true))
+        assert(f.logs[1].message:find('rex_navigator', 1, true))
+      else
+        equal(#f.logs, 0)
+      end
+      equal(f.bindings['ctrl+l'], 'rex_navigate_right')
+      f.process = { foreground = { name = 'sh' } }
+      f.run('left')
+      equal(f.focused[#f.focused], { session_id = 'session:test', direction = 'left', wrap = false })
+    end
   end)
 
-  test('Amber entry point refuses to load without a plugin context', function()
-    local entry = dofile('rex/lua/rex_navigator.lua')
-    local ok, err = pcall(entry.setup, {}, nil)
-    equal(ok, false)
-    equal(err, 'rex-navigator: load rex_navigator through Amber, or dofile rex/navigator.lua')
+  test('Amber entry points refuse to load without a plugin context', function()
+    for _, path in ipairs(amber_entry_points) do
+      local entry = dofile(path)
+      for _, ctx in ipairs({ false, {}, { name = 'baggiponte/rex-navigator.nvim' } }) do
+        local ok, err = pcall(entry.setup, {}, ctx or nil)
+        equal(ok, false)
+        equal(err, 'rex-navigator: load through Amber, or dofile rex/navigator.lua')
+      end
+    end
   end)
 end
