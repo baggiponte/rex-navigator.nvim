@@ -32,6 +32,7 @@ return function(test, equal)
       result = { ok = true, code = 0, stdout = '', stderr = '', timed_out = false },
       actions = {},
       bindings = {},
+      logs = {},
       sent = {},
       focused = {},
       process_calls = {},
@@ -49,6 +50,9 @@ return function(test, equal)
       end,
       bind = function(key, action)
         f.bindings[key] = action
+      end,
+      log = function(level, message)
+        f.logs[#f.logs + 1] = { level = level, message = message }
       end,
       block = {
         call = function(creator, method, args)
@@ -399,6 +403,14 @@ return function(test, equal)
         local entry = dofile(path)
         entry.setup(options, { name = 'baggiponte/rex-navigator.nvim', dir = vim.fn.getcwd() })
       end)
+      if path == 'rex/lua/rex_navigator.lua' then
+        equal(#f.logs, 1)
+        equal(f.logs[1].level, 'warn')
+        assert(f.logs[1].message:find('deprecated', 1, true))
+        assert(f.logs[1].message:find('rex_navigator', 1, true))
+      else
+        equal(#f.logs, 0)
+      end
       equal(f.bindings['ctrl+l'], 'rex_navigate_right')
       f.process = { foreground = { name = 'sh' } }
       f.run('left')
