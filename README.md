@@ -61,9 +61,7 @@ Or use [Amber](https://github.com/rawnly/amber) instead, then run `amber install
 
 ```lua
 amber.setup({
-  plugins = {
-    { 'baggiponte/rex-navigator.nvim', main = 'rex_navigator', opts = {} },
-  },
+  plugins = { 'baggiponte/rex-navigator.nvim' },
 })
 ```
 

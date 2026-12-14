@@ -50,7 +50,6 @@ Set `plugin` in `~/.config/rex/init.lua` to that path (or your local checkout).
 
 ### Amber
 
-- `main = 'rex_navigator'` is required because the repository name does not match the module name.
 - Amber clones its own copy separately from your Neovim plugin manager — update both together (`amber update baggiponte/rex-navigator.nvim`) or pin the same `version` tag.
 - Call `amber.setup` **after** existing `Ctrl-h/j/k/l` bindings.
 
