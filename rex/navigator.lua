@@ -1,5 +1,8 @@
+-- Process names that receive Ctrl-h/j/k/l instead of moving Rex focus.
+local handlers = { nvim = true }
+
 local function handles_navigation(p)
-  return p and p.name == 'nvim'
+  return p and handlers[p.name] == true
 end
 
 local function editor_in_foreground_group(foreground)
@@ -148,6 +151,10 @@ local M = {}
 
 function M.setup(options)
   options = options or {}
+  handlers = { nvim = true }
+  for _, name in ipairs(options.passthrough or {}) do
+    handlers[name] = true
+  end
   for key, direction in pairs({ h = 'left', j = 'down', k = 'up', l = 'right' }) do
     local navigation_key, navigation_direction = key, direction
     local action = 'rex_navigate_' .. direction

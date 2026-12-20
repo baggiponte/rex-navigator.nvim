@@ -84,6 +84,7 @@ require('rex-navigator').setup({
 ```
 
 Pass `{ wrap = false }` to the Rex companion's `setup()` (or Amber `opts`) to disable Rex-side wrapping as well.
+Pass `{ passthrough = { 'sesh', 'fzf' } }` to the companion to give Ctrl-h/j/k/l to those programs instead of moving Rex focus (like extending vim-tmux-navigator's `is_vim`). Names are process names, matched exactly.
 For custom keys, set `mappings = false` and map `<Plug>(RexNavigateLeft|Down|Up|Right)` or `:RexNavigate{Left,Down,Up,Right}`.
 
 ## Appendix

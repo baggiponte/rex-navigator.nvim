@@ -141,6 +141,24 @@ return function(test, equal)
     equal(f.exec_calls, 2)
   end)
 
+  test('companion forwards keys to passthrough programs', function()
+    local f = fixture({ passthrough = { 'sesh' } })
+    f.process = { foreground = { name = 'sesh', pid = 100 } }
+    f.run('down')
+    equal(f.sent[1], key_event(f.ctx, 'j'))
+    f.process = { foreground = { name = 'lazygit', pid = 100 } }
+    f.input_mode = { signals = true }
+    f.run('down')
+    equal(f.focused[1], { session_id = 'session:test', direction = 'down', wrap = true })
+    -- Without the option, sesh moves focus again.
+    f = fixture()
+    f.process = { foreground = { name = 'sesh', pid = 100 } }
+    f.input_mode = { signals = true }
+    f.run('down')
+    equal(#f.sent, 0)
+    equal(#f.focused, 1)
+  end)
+
   test('companion skips ps when the foreground keeps terminal signals on', function()
     local f = fixture()
     shell(f)
