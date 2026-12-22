@@ -100,9 +100,13 @@ for line in io.lines() do
 end
 ]]
 
+local executable_name = package.config:sub(1, 1) == '\\' and 'rex.exe' or 'rex'
+
 ---@return string
 function M.executable()
-  return config.rex_cmd or (vim.env.REX_BIN_DIR and (vim.env.REX_BIN_DIR .. '/rex')) or 'rex'
+  return config.rex_cmd
+    or (vim.env.REX_BIN_DIR and (vim.env.REX_BIN_DIR .. '/' .. executable_name))
+    or executable_name
 end
 
 ---@return boolean

@@ -8,7 +8,7 @@ Rex forwards `Ctrl-h/j/k/l` when the foreground process (or its process group, c
 
 - **Rex CLI:** must support `rex do -b` without `-s` (Remote Control is not needed).
 - **CLI discovery order:** `rex_cmd` → `$REX_BIN_DIR/rex` → `rex` on `PATH`.
-- **Wrapper detection:** macOS `ps` or procps on the Rex server's `PATH` (BusyBox may lack required flags; Linux is unverified end to end).
+- **Wrapper detection:** macOS `ps` or procps on the Rex server's `PATH` (BusyBox may lack required flags; Linux is unverified end to end). On Windows there is no `ps`, so detection relies on the process name (`nvim` or `nvim.exe`) of the foreground process or one of its ancestors.
 
 ## Install notes
 
