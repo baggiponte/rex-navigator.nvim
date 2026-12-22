@@ -1,9 +1,15 @@
 local function handles_navigation(p)
-  return p and p.name == 'nvim'
+  if not p or not p.name then
+    return false
+  end
+  local name = p.name:lower():match('([^/\\]+)$')
+  return name == 'nvim' or name == 'nvim.exe'
 end
 
+local has_ps = package.config:sub(1, 1) ~= '\\'
+
 local function editor_in_foreground_group(foreground)
-  if not foreground or not foreground.pid then
+  if not has_ps or not foreground or not foreground.pid then
     return false
   end
 
@@ -21,7 +27,7 @@ local function editor_in_foreground_group(foreground)
     if pid then
       group = tonumber(group)
       groups[tonumber(pid)] = group
-      local name = command:gsub('%s+$', ''):match('([^/]+)$')
+      local name = command:gsub('%s+$', ''):match('([^/\\]+)$')
       if not state:match('^[TXZtxz]') and handles_navigation({ name = name }) then
         editors[group] = true
       end
